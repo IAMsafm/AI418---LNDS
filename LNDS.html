@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LNDS Library Noise Detection System - Simulation Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { mono: ['Courier New', 'Courier', 'monospace'] } } } };</script>
+  <style>
+    body { background-color: #0d1117; color: #c9d1d9; }
+    .crt-scanlines { background-color: #0d1117; background-image: linear-gradient(rgba(18,16,16,0) 50%, rgba(0,0,0,.25) 50%), linear-gradient(90deg,rgba(255,0,0,.03),rgba(0,255,0,.01),rgba(0,0,255,.03)), linear-gradient(rgba(13,17,23,.68),rgba(13,17,23,.78)), url("image-the-world-is-against-me-v0--QqsDzA4LNH3k8ub7nhSj8fl0UncD8UPt5Gs4y2po0Q.webp"); background-size: 100% 3px, 3px 100%, cover, cover; background-position: 0 0, 0 0, center, center; background-repeat: repeat, repeat, no-repeat, no-repeat; background-attachment: fixed; }
+    .persistent-warning { display:none; }
+    .persistent-warning.is-visible { display:block; }
+    @keyframes warning-pulse { 0%,100% { box-shadow: 0 0 18px rgba(239,68,68,.25); } 50% { box-shadow: 0 0 34px rgba(239,68,68,.7); } }
+    .persistent-warning.is-visible { animation: warning-pulse 1s infinite ease-in-out; }
+    @keyframes pulse-fast { 0%,100% { opacity:1; transform:scale(1) } 50% { opacity:.55; transform:scale(1.02) } }
+    .animate-alert { animation: pulse-fast .8s infinite ease-in-out; }
+    [dir="rtl"] body { text-align: right; }
+    [dir="rtl"] .ascii-heading { direction: ltr; text-align: left; }
+    [dir="rtl"] .lang-button { direction: ltr; }
+  </style>
+</head>
+<body class="font-mono min-h-screen flex flex-col justify-between p-4 sm:p-8 crt-scanlines">
+  <header class="w-full max-w-3xl mx-auto mb-4 flex justify-between items-center gap-3 text-xs text-emerald-500 border-b border-emerald-900 pb-2">
+    <div id="system-label">SYSTEM: LNDS-HARDWARE-SIM</div>
+    <div class="flex items-center gap-3"><span id="clock">00:00:00 UTC</span><button id="language-toggle" class="lang-button px-2 py-1 border border-emerald-700 rounded text-emerald-300 hover:bg-emerald-950" type="button" onclick="toggleLanguage()">العربية</button></div>
+  </header>
+  <main class="w-full max-w-3xl mx-auto bg-black/80 border-2 border-emerald-600 rounded-lg p-6 shadow-2xl shadow-emerald-950/50 my-auto">
+    <div id="ascii-heading" class="ascii-heading text-emerald-400 text-sm sm:text-base mb-8 overflow-x-auto whitespace-pre leading-tight font-bold">+--------------------------------------------------------+
+| LNDS Library Noise Detection System                    |
++--------------------------------------------------------+</div>
+    <div class="space-y-4 mb-8 text-sm sm:text-base">
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2"><span id="zone-a-label" class="text-emerald-300 font-semibold">Zone A (Reading Hall)</span><span id="zone-a-badge" class="zone-badge px-3 py-1 text-xs rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-600">[ QUIET ]</span></div>
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2"><span id="zone-b-label" class="text-emerald-300 font-semibold">Zone B (Group Study Area)</span><span id="zone-b-badge" class="zone-badge px-3 py-1 text-xs rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-600">[ QUIET ]</span></div>
+      <div class="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2"><span id="zone-c-label" class="text-emerald-300 font-semibold">Zone C (Computer Lab)</span><span id="zone-c-badge" class="zone-badge px-3 py-1 text-xs rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-600">[ QUIET ]</span></div>
+    </div>
+    <div class="mb-8 bg-neutral-950 p-4 border border-emerald-900/60 rounded">
+      <div id="noise-label" class="text-xs text-neutral-400 mb-1">Current Sensor Noise Level:</div>
+      <div class="text-3xl font-bold tracking-wider text-emerald-400 flex items-baseline gap-2"><span id="noise-db">42</span><span class="text-sm font-normal text-emerald-600">dB</span><span id="threshold-status" class="text-xs ml-auto text-emerald-500 font-normal">[Status: Within Threshold]</span></div>
+    </div>
+    <div class="mb-6 p-4 bg-neutral-950 border border-emerald-900/60 rounded">
+      <div id="matrix-label" class="text-xs text-neutral-400 mb-2">Librarian Desk Matrix Notifies Them:</div>
+      <div id="matrix-status" class="text-emerald-400 font-bold text-sm sm:text-base flex items-center gap-2"><span id="matrix-led" class="inline-block w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]"></span><span id="matrix-text">Library Environment Normal</span></div>
+    </div>
+    <div id="persistent-warning" class="persistent-warning mb-6 p-5 sm:p-7 bg-red-950/95 border-4 border-red-500 rounded-xl text-center text-red-100 shadow-2xl" role="alert" aria-live="assertive">
+      <div id="warning-title" class="text-2xl sm:text-4xl font-black tracking-wide mb-2">PERSISTENT NOISE WARNING</div>
+      <div id="warning-message" class="text-lg sm:text-2xl font-bold"></div>
+      <div id="warning-duration" class="mt-2 text-sm sm:text-base text-red-200"></div>
+    </div>
+  </main>
+  <footer class="w-full max-w-3xl mx-auto mt-6 bg-neutral-900/90 border border-emerald-800/80 rounded-lg p-4 shadow-lg">
+    <div class="text-xs font-bold text-emerald-400 mb-3 flex items-center justify-between gap-3"><span id="controls-label">PRESENTATION SIMULATION CONTROLS (Click to Test Hardware Reactions):</span><span id="active-mode-label" class="text-neutral-400 font-normal shrink-0">Manual Trigger Mode</span></div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <button id="button-a" onclick="triggerNoise('A')" class="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-600 text-xs py-2 px-3 rounded font-bold transition transform active:scale-95 shadow">Noise: Zone A</button>
+      <button id="button-b" onclick="triggerNoise('B')" class="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-600 text-xs py-2 px-3 rounded font-bold transition transform active:scale-95 shadow">Noise: Zone B</button>
+      <button id="button-c" onclick="triggerNoise('C')" class="bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-600 text-xs py-2 px-3 rounded font-bold transition transform active:scale-95 shadow">Noise: Zone C</button>
+      <button id="reset-button" onclick="resetSystem()" class="bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-600 text-xs py-2 px-3 rounded font-bold transition transform active:scale-95 shadow">Reset Normal</button>
+    </div>
+  </footer>
+  <script>
+    const translations = {
+      en: {system:'SYSTEM: LNDS-HARDWARE-SIM', zones:{A:'Zone A (Reading Hall)',B:'Zone B (Group Study Area)',C:'Zone C (Computer Lab)'}, quiet:'[ QUIET ]', noise:'[ NOISE DETECTED! ]', noiseLabel:'Current Sensor Noise Level:', within:'[Status: Within Threshold]', exceeded:'[Status: Threshold Exceeded!]', matrixLabel:'Librarian Desk Matrix Notifies Them:', normal:'Library Environment Normal', alert:'ALERT: Persistent Noise in', warningTitle:'PERSISTENT NOISE WARNING', warningMessage:'Noise has continued for 30 seconds or more in', warningDuration:'Immediate attention required at the librarian desk.', controls:'PRESENTATION SIMULATION CONTROLS (Click to Test Hardware Reactions):', mode:'Manual Trigger Mode', buttons:{A:'Noise: Zone A',B:'Noise: Zone B',C:'Noise: Zone C',reset:'Reset Normal'}, toggle:'العربية', zoneWord:'Zone'},
+      ar: {system:'النظام: محاكاة أجهزة LNDS', zones:{A:'المنطقة أ (قاعة القراءة)',B:'المنطقة ب (منطقة الدراسة الجماعية)',C:'المنطقة ج (مختبر الحاسوب)'}, quiet:'[ هدوء ]', noise:'[ تم رصد ضوضاء! ]', noiseLabel:'مستوى ضوضاء المستشعر الحالي:', within:'[الحالة: ضمن الحد المسموح]', exceeded:'[الحالة: تم تجاوز الحد المسموح!]', matrixLabel:'تنبيهات لوحة مكتب أمين المكتبة:', normal:'بيئة المكتبة طبيعية', alert:'تنبيه: ضوضاء مستمرة في', warningTitle:'تحذير من الضوضاء المستمرة', warningMessage:'استمرت الضوضاء لمدة 30 ثانية أو أكثر في', warningDuration:'يلزم التدخل فوراً عند مكتب أمين المكتبة.', controls:'أدوات محاكاة العرض (اضغط لاختبار تفاعلات الأجهزة):', mode:'وضع التشغيل اليدوي', buttons:{A:'ضوضاء: المنطقة أ',B:'ضوضاء: المنطقة ب',C:'ضوضاء: المنطقة ج',reset:'إعادة ضبط'}, toggle:'English', zoneWord:'المنطقة'}
+    };
+    let language = 'en';
+    const activeZones = new Map();
+    function toggleLanguage() {
+      language = language === 'en' ? 'ar' : 'en';
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+      const t = translations[language];
+      document.getElementById('system-label').textContent = t.system;
+      for (const z of ['A','B','C']) document.getElementById(`zone-${z.toLowerCase()}-label`).textContent = t.zones[z];
+      document.getElementById('noise-label').textContent = t.noiseLabel;
+      document.getElementById('matrix-label').textContent = t.matrixLabel;
+      document.getElementById('controls-label').textContent = t.controls;
+      document.getElementById('active-mode-label').textContent = t.mode;
+      document.getElementById('language-toggle').textContent = t.toggle;
+      for (const z of ['A','B','C']) document.getElementById(`button-${z.toLowerCase()}`).textContent = t.buttons[z];
+      document.getElementById('reset-button').textContent = t.buttons.reset;
+      updateDisplay();
+    }
+    function triggerNoise(zone) {
+      // Clicking an active zone again clears its noise alert.
+      if (activeZones.has(zone)) activeZones.delete(zone);
+      else activeZones.set(zone, { level: Math.floor(Math.random() * 17) + 72, since: Date.now() });
+      updateDisplay();
+    }
+    function updateDisplay() {
+      const t = translations[language];
+      const zones = [...activeZones.keys()];
+      for (const z of ['A','B','C']) {
+        const badge = document.getElementById(`zone-${z.toLowerCase()}-badge`);
+        const active = activeZones.has(z);
+        badge.textContent = active ? t.noise : t.quiet;
+        badge.className = `zone-badge px-3 py-1 text-xs rounded font-bold transition-all duration-300 ${active ? 'bg-red-950 text-red-400 border border-red-600 animate-alert' : 'bg-emerald-950 text-emerald-400 border border-emerald-600'}`;
+      }
+      const level = zones.length ? Math.max(...[...activeZones.values()].map(item => item.level)) : Math.floor(Math.random() * 9) + 38;
+      document.getElementById('noise-db').textContent = level;
+      const threshold = document.getElementById('threshold-status');
+      threshold.textContent = zones.length ? t.exceeded : t.within;
+      threshold.className = zones.length ? 'text-xs ml-auto text-red-500 font-bold animate-pulse' : 'text-xs ml-auto text-emerald-500 font-normal';
+      const sustainedZones = [...activeZones.entries()].filter(([, item]) => Date.now() - item.since >= 30000).map(([z]) => z);
+      const warning = document.getElementById('persistent-warning');
+      if (sustainedZones.length) {
+        const labels = sustainedZones.map(z => `${t.zoneWord} ${z}`).join(language === 'ar' ? '، ' : ', ');
+        document.getElementById('warning-title').textContent = t.warningTitle;
+        document.getElementById('warning-message').textContent = `${t.warningMessage} ${labels}.`;
+        document.getElementById('warning-duration').textContent = t.warningDuration;
+        warning.classList.add('is-visible');
+      } else {
+        warning.classList.remove('is-visible');
+      }
+      const matrixText = document.getElementById('matrix-text');
+      const matrixLed = document.getElementById('matrix-led');
+      if (zones.length) {
+        const labels = zones.map(z => `${t.zoneWord} ${z}`).join(language === 'ar' ? '، ' : ', ');
+        matrixText.textContent = `${t.alert} ${labels}! (${level} dB)`;
+        matrixText.className = 'text-red-400 font-bold text-sm sm:text-base animate-alert';
+        matrixLed.className = 'inline-block w-3 h-3 rounded-full bg-red-500 shadow-[0_0_12px_#ef4444] animate-pulse';
+      } else {
+        matrixText.textContent = t.normal;
+        matrixText.className = 'text-emerald-400 font-bold text-sm sm:text-base';
+        matrixLed.className = 'inline-block w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_#10b981]';
+      }
+    }
+    function resetSystem() { activeZones.clear(); updateDisplay(); }
+    setInterval(() => { document.getElementById('clock').textContent = new Date().toUTCString().split(' ')[4] + ' UTC'; updateDisplay(); }, 1000);
+  </script>
+</body>
+</html>
